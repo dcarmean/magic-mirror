@@ -91,7 +91,7 @@ def run_headless(args):
         t_seg = time.time()
 
         # Transform
-        transformed = transformer.transform(frame, intensity=1.0)
+        transformed = transformer.transform(frame, intensity=1.0, face=face)
         t_tfm = time.time()
 
         # Composite on black
@@ -167,7 +167,7 @@ def run_live(args):
             intensity = 1.0
             if compositor.transition == "morph":
                 intensity = compositor.get_transition_alpha(is_active)
-            transformed = transformer.transform(frame, intensity=intensity)
+            transformed = transformer.transform(frame, intensity=intensity, face=face)
 
             # Composite
             output = compositor.composite(transformed, mask, face.bbox, is_active)
