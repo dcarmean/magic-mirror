@@ -60,7 +60,7 @@ def face_to_display(frame, mask, face, display_w, display_h, x_offset=0, y_offse
 
     # Expand crop around face — generous padding for head/hair/neck
     pad_x = int(face_w * 0.6)
-    pad_y_top = int(face_h * 0.7)
+    pad_y_top = int(face_h * 2.0)   # very generous room above for full head/hair/crown
     pad_y_bot = int(face_h * 0.4)
     cx1 = max(0, x1 - pad_x)
     cy1 = max(0, y1 - pad_y_top)
@@ -121,12 +121,13 @@ def main():
 
     transitions = ["fade", "snap", "morph"]
     trans_idx = transitions.index(args.transition)
+    effect_on = True  # spacebar toggles display on/off
 
     # Position/scale adjustments (arrow keys and +/-)
-    adj_x = 40
-    adj_y = -220
-    adj_scale = 0.90
-    adj_vstretch = 0.88
+    adj_x = 20
+    adj_y = -340
+    adj_scale = 1.00
+    adj_vstretch = 1.04
     STEP_PX = 20
     STEP_SCALE = 0.05
 
@@ -179,8 +180,9 @@ def main():
         faces = detector.detect(frame)
         face = faces[0] if faces else None
 
-        # Gaze
-        is_active, gaze_ratio = gaze.update(face)
+        # Gaze (bypassed for prototype — always active when face detected)
+        _, gaze_ratio = gaze.update(face)
+        is_active = face is not None
 
         if face is not None:
             # Smooth the bounding box to prevent crop jitter
@@ -260,11 +262,17 @@ def main():
             track_x = 0
             track_y = 0
 
+        if not effect_on:
+            output = black
+
         cv2.imshow(window_name, output)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q') or key == 27:  # Q or ESC
             break
+        elif key == ord(' '):  # Spacebar: toggle effect on/off
+            effect_on = not effect_on
+            print(f"Effect {'ON' if effect_on else 'OFF'}")
         elif key == ord('a'):
             aging_mode = not aging_mode
             if aging_mode:

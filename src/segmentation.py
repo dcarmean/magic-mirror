@@ -20,9 +20,16 @@ class FaceSegmenter:
         # If we have face landmarks, combine with face oval for tighter mask
         if face is not None:
             oval_mask = face.get_face_oval_mask().astype(np.float32) / 255.0
-            # Dilate oval slightly to include hair/ears
-            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
-            oval_mask = cv2.dilate(oval_mask, kernel)
+            # Extend the oval upward to capture full head/hair/crown
+            # Dilate upward only: shift the kernel anchor to the bottom
+            # so dilation expands upward, not downward
+            kernel_w, kernel_h = 35, 80
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_w, kernel_h))
+            # Anchor at top of kernel = expand downward in image = upward on head
+            oval_mask = cv2.dilate(oval_mask, kernel, anchor=(kernel_w // 2, 0))
+            # Small symmetric dilation for ears/sides
+            kernel_small = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 15))
+            oval_mask = cv2.dilate(oval_mask, kernel_small)
             mask = mask * oval_mask
 
         return mask
