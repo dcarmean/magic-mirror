@@ -29,6 +29,7 @@ from src.gaze import GazeDetector
 from src.segmentation import FaceSegmenter
 from src.transform import TransformEngine
 from src.compositor import Compositor
+from src.aging import AgingTransform
 
 
 def parse_args():
@@ -126,8 +127,10 @@ def run_live(args):
     segmenter = FaceSegmenter()
     transformer = TransformEngine(effect=args.effect)
     compositor = Compositor(camera.width, camera.height, transition=args.transition)
+    aging = AgingTransform()
 
     show_debug = args.debug
+    aging_mode = False  # Toggle with 'A' key
     transitions = ["fade", "snap", "morph"]
     trans_idx = transitions.index(args.transition)
     fps = 0
@@ -135,7 +138,7 @@ def run_live(args):
     prev_time = time.time()
 
     print(f"Effect: {transformer.effect} | Transition: {compositor.transition}")
-    print("Controls: E=effect, T=transition, D=debug, Q=quit")
+    print("Controls: E=effect, T=transition, D=debug, A=AI aging, Q=quit")
 
     window_name = "Magic Mirror"
     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
@@ -163,22 +166,58 @@ def run_live(args):
             # Segment
             mask = segmenter.segment(frame, face)
 
-            # Transform
-            intensity = 1.0
-            if compositor.transition == "morph":
-                intensity = compositor.get_transition_alpha(is_active)
-            transformed = transformer.transform(frame, intensity=intensity, face=face)
+            if aging_mode:
+                # AI aging mode: submit frames, use result when available
+                aging.submit(frame, face, mask)
+
+                ai_result, ai_mask, ai_bbox = aging.get_result()
+                if ai_result is not None:
+                    # Show the frozen result with its frozen mask — solid, no transition
+                    transformed = ai_result
+                    mask = ai_mask
+                    output = compositor.composite(transformed, mask, face.bbox, is_active=True)
+                else:
+                    # Not ready yet — show black, don't flash the camera feed
+                    output = np.zeros_like(frame)
+                effect_label = f"AI:{aging.preset} ({aging.status})"
+
+                # Skip the normal composite below
+                if show_debug:
+                    display = np.hstack([frame, output])
+                    compositor.add_debug_overlay(display, fps, gaze_ratio, is_active, effect_label)
+                else:
+                    display = output
+                cv2.imshow(window_name, display)
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord('q'):
+                    break
+                elif key == ord('a'):
+                    aging_mode = False
+                    print("AI aging mode off — back to CV effects")
+                elif key == ord('e'):
+                    name = aging.cycle_preset()
+                    print(f"AI Preset: {name}")
+                elif key == ord('d'):
+                    show_debug = not show_debug
+                continue
+            else:
+                # Regular effect mode
+                intensity = 1.0
+                if compositor.transition == "morph":
+                    intensity = compositor.get_transition_alpha(is_active)
+                transformed = transformer.transform(frame, intensity=intensity, face=face)
+                effect_label = transformer.effect
 
             # Composite
             output = compositor.composite(transformed, mask, face.bbox, is_active)
         else:
             output = np.zeros_like(frame)
+            effect_label = f"AI:{aging.preset} ({aging.status})" if aging_mode else transformer.effect
 
         # Debug overlay
         if show_debug:
-            # Show side-by-side: camera feed + mirror output
             display = np.hstack([frame, output])
-            compositor.add_debug_overlay(display, fps, gaze_ratio, is_active, transformer.effect)
+            compositor.add_debug_overlay(display, fps, gaze_ratio, is_active, effect_label)
         else:
             display = output
 
@@ -188,9 +227,20 @@ def run_live(args):
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q'):
             break
+        elif key == ord('a'):
+            aging_mode = not aging_mode
+            if aging_mode:
+                print("AI AGING MODE ON — loading model (first time takes ~10s)...")
+                aging.ensure_loaded()
+            else:
+                print("AI aging mode off — back to CV effects")
         elif key == ord('e'):
-            name = transformer.cycle_effect()
-            print(f"Effect: {name}")
+            if aging_mode:
+                name = aging.cycle_preset()
+                print(f"AI Preset: {name}")
+            else:
+                name = transformer.cycle_effect()
+                print(f"Effect: {name}")
         elif key == ord('t'):
             trans_idx = (trans_idx + 1) % len(transitions)
             compositor.transition = transitions[trans_idx]
