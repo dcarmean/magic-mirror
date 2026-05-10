@@ -26,9 +26,9 @@ The `2>/dev/null` suppresses harmless JPEG warnings from the usbipd USB-over-IP 
 
 | File | Purpose |
 |------|---------|
-| `mirror.py` | **Production.** Fullscreen black canvas, calibrated for the physical mirror. |
-| `main.py` | **Debug/dev.** Windowed, side-by-side view, headless batch mode. |
-| `aging_test.py` | **Standalone.** Runs AI aging presets on a single image to evaluate quality. |
+| `mirror.py` | Production. Fullscreen black canvas, calibrated for the physical mirror. |
+| `main.py` | Debug/dev. Windowed, side-by-side view, headless batch mode. |
+| `aging_test.py` | Standalone. Runs AI aging presets on a single image to evaluate quality. |
 
 ## Architecture
 
@@ -40,12 +40,12 @@ Camera --> FaceDetector --> GazeDetector --> FaceSegmenter --> TransformEngine -
 
 All modules are in `src/`. The pipeline runs per-frame:
 
-1. **Capture** -- USB webcam via OpenCV, MJPG codec (required for usbipd bridge). Frame is flipped horizontally so it behaves like a real mirror.
-2. **Detection** -- MediaPipe Face Mesh (478 landmarks including iris). Returns `FaceResult` with bounding box, eye corners, iris positions.
-3. **Gaze** -- Computes iris-to-eye-corner ratio to detect direct gaze. Currently bypassed in `mirror.py` (effect is always on when a face is detected), but the module is wired up and can be re-enabled.
-4. **Segmentation** -- MediaPipe Selfie Segmentation + face oval landmarks with directional dilation (upward only) to capture the full head/hair without grabbing the shirt. Runs every 3rd frame and blends smoothly to avoid popping.
-5. **Transform** -- 12 real-time CV effects (~15fps) or 5 AI diffusion presets (~20s/frame on CPU). See below.
-6. **Compositing** -- Masked face on black canvas with feathered edges. Supports fade, snap, and morph transitions.
+1. Capture -- USB webcam via OpenCV, MJPG codec (required for usbipd bridge). Frame is flipped horizontally so it behaves like a real mirror.
+2. Detection -- MediaPipe Face Mesh (478 landmarks including iris). Returns FaceResult with bounding box, eye corners, iris positions.
+3. Gaze -- Computes iris-to-eye-corner ratio to detect direct gaze. Currently bypassed in mirror.py (effect is always on when a face is detected), but the module is wired up and can be re-enabled.
+4. Segmentation -- MediaPipe Selfie Segmentation + face oval landmarks with directional dilation (upward only) to capture the full head/hair without grabbing the shirt. Runs every 3rd frame and blends smoothly to avoid popping.
+5. Transform -- 12 real-time CV effects (~15fps) or 5 AI diffusion presets (~20s/frame on CPU). See below.
+6. Compositing -- Masked face on black canvas with feathered edges. Supports fade, snap, and morph transitions.
 
 ### Head Tracking & Calibration (mirror.py only)
 
@@ -81,16 +81,16 @@ Uses Stable Diffusion 1.5 + LCM-LoRA (4-step inference). Runs in a background th
 
 ## Hardware
 
-**Current prototype:**
+Current prototype:
 - Intel i7-1260P, 64GB RAM, Intel Iris Xe iGPU (no discrete GPU)
 - Windows 11 / WSL2 (Ubuntu)
 - USB webcam attached via usbipd-win
 - 1080x1920 portrait monitor behind two-way acrylic mirror
 - Camera mounted at top of mirror frame
 
-**Key constraints:**
-- `mediapipe` pinned to <0.10.33 (newer versions require libGLESv2)
-- `numpy` pinned to <2 for mediapipe compatibility
+Key constraints:
+- mediapipe pinned to <0.10.33 (newer versions require libGLESv2)
+- numpy pinned to <2 for mediapipe compatibility
 - Camera uses MJPG codec (required for usbipd USB-over-IP bridge)
 - Room needs some ambient light for face detection to work
 
@@ -116,8 +116,8 @@ STARTUP.md             # Step-by-step cold start instructions
 
 ## Known Limitations / Next Steps
 
-- **No GPU** -- AI aging is ~20s/frame on CPU. An RTX 3060 (~$200) would bring it to ~3-5fps.
-- **Single face only** -- pipeline processes faces[0] and ignores the rest.
-- **No homography calibration** -- camera angle correction is done manually via arrow keys and vertical stretch. A proper checkerboard calibration would fix perspective foreshortening.
-- **Gaze gate bypassed** -- the gaze detection module works but is disabled in mirror mode. Re-enable in `mirror.py` by changing `is_active = face is not None` to use the gaze result.
-- **Manual camera attach** -- requires `usbipd attach` from Windows each boot. Could be automated with a startup script.
+- No GPU -- AI aging is ~20s/frame on CPU. An RTX 3060 (~$200) would bring it to ~3-5fps.
+- Single face only -- pipeline processes faces[0] and ignores the rest.
+- No homography calibration -- camera angle correction is done manually via arrow keys and vertical stretch. A proper checkerboard calibration would fix perspective foreshortening.
+- Gaze gate bypassed -- the gaze detection module works but is disabled in mirror mode. Re-enable in mirror.py by changing `is_active = face is not None` to use the gaze result.
+- Manual camera attach -- requires `usbipd attach` from Windows each boot. Could be automated with a startup script.
