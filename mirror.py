@@ -140,10 +140,6 @@ def main():
     TRACK_SMOOTH = 0.3  # tracking smoothing (lower = more responsive)
     BBOX_SMOOTH = 0.5   # bbox smoothing (higher = more stable crop)
 
-    # Camera angle note: proper correction needs homography calibration
-    # (checkerboard step from concept doc). For now, use arrow keys to offset.
-    cam_angle = 0
-
     # Segmentation: smooth transitions instead of hard swaps
     cached_mask = None
     seg_frame_count = 0
@@ -180,7 +176,9 @@ def main():
         faces = detector.detect(frame)
         face = faces[0] if faces else None
 
-        # Gaze (bypassed for prototype — always active when face detected)
+        # Gaze detection is wired up but bypassed for mirror mode — the effect
+        # should always show when a face is visible. The gaze gate was designed
+        # for an interactive "look to activate" mode that may be re-enabled later.
         _, gaze_ratio = gaze.update(face)
         is_active = face is not None
 
@@ -206,8 +204,6 @@ def main():
             track_x = track_x * TRACK_SMOOTH + target_x * (1 - TRACK_SMOOTH)
             track_y = track_y * TRACK_SMOOTH + target_y * (1 - TRACK_SMOOTH)
 
-            angle_offset_y = 0
-
             # Segmentation: run periodically, blend smoothly to avoid popping
             seg_frame_count += 1
             if seg_frame_count >= SEG_INTERVAL or cached_mask is None:
@@ -228,7 +224,7 @@ def main():
                     mask = ai_mask
                     # Scale and composite
                     t_scaled, m_scaled = face_to_display(transformed, mask, face, DISPLAY_W, DISPLAY_H,
-                                                             adj_x + int(track_x), adj_y + int(track_y) + angle_offset_y, adj_scale, adj_vstretch)
+                                                             adj_x + int(track_x), adj_y + int(track_y), adj_scale, adj_vstretch)
                     m_feathered = cv2.GaussianBlur(m_scaled, (21, 21), 0)
                     mask_3ch = np.stack([m_feathered] * 3, axis=-1)
                     output = (t_scaled.astype(np.float32) * mask_3ch).astype(np.uint8)
@@ -243,7 +239,7 @@ def main():
 
                 # Scale to display
                 t_scaled, m_scaled = face_to_display(transformed, mask, face, DISPLAY_W, DISPLAY_H,
-                                                             adj_x + int(track_x), adj_y + int(track_y) + angle_offset_y, adj_scale, adj_vstretch)
+                                                             adj_x + int(track_x), adj_y + int(track_y), adj_scale, adj_vstretch)
 
                 # Apply transition alpha
                 alpha = compositor.get_transition_alpha(is_active)

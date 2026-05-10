@@ -1,4 +1,11 @@
 opencv-python-headless>=4.8
-mediapipe>=0.10
-numpy>=1.24
+mediapipe>=0.10,<0.10.33  # 0.10.33+ requires libGLESv2; use solutions API, not Tasks API
+numpy>=1.24,<2           # mediapipe requires numpy <2
 Pillow>=10.0
+
+# Required for AI aging mode (mirror.py --ai / aging_test.py)
+# These pull ~5GB of model weights on first run
+torch
+diffusers
+transformers
+accelerate

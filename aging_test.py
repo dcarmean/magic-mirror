@@ -37,23 +37,21 @@ pipe.enable_attention_slicing()
 print(f"Pipeline loaded in {time.time() - t_start:.0f}s")
 
 # Load a test frame with a face
-input_path = "output/burst/frame_010.jpg"
 if len(sys.argv) > 1:
     input_path = sys.argv[1]
+else:
+    # Default: use test_frame.jpg in project root, or provide your own image
+    input_path = "test_frame.jpg"
 
 img = cv2.imread(input_path)
 if img is None:
     print(f"Could not load {input_path}")
+    print("Usage: python3 aging_test.py <path_to_face_image.jpg>")
     sys.exit(1)
 
 # Crop to face region for better results and speed
 from src.detector import FaceDetector
 detector = FaceDetector(min_detection_confidence=0.3, min_tracking_confidence=0.3)
-# Warm up
-for f in ["output/burst/frame_008.jpg", "output/burst/frame_009.jpg"]:
-    warm = cv2.imread(f)
-    if warm is not None:
-        detector.detect(warm)
 
 faces = detector.detect(img)
 if not faces:

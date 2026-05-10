@@ -1,27 +1,21 @@
 import cv2
 import numpy as np
 
+from src.detector import FaceDetector
+
 # MediaPipe landmark indices for specific features
-# Lips outer ring
+# Shared indices imported from FaceDetector: FACE_OVAL, LEFT_IRIS, RIGHT_IRIS
+LEFT_IRIS = FaceDetector.LEFT_IRIS
+RIGHT_IRIS = FaceDetector.RIGHT_IRIS
+JAWLINE = FaceDetector.FACE_OVAL  # same point set used for jawline outline
+
+# Additional landmark groups used only by transform effects
 LIPS_OUTER = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185]
-# Lips inner ring (mouth opening)
 LIPS_INNER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191]
-# Left eye contour
 LEFT_EYE = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246]
-# Right eye contour
 RIGHT_EYE = [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398]
-# Nose bridge and tip
 NOSE = [6, 197, 195, 5, 4, 1, 19, 94, 2]
-# Forehead top points
 FOREHEAD = [10, 338, 297, 332, 284, 251, 389]
-# Jawline
-JAWLINE = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288,
-           397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136,
-           172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
-# Left iris
-LEFT_IRIS = [468, 469, 470, 471, 472]
-# Right iris
-RIGHT_IRIS = [473, 474, 475, 476, 477]
 
 
 class TransformEngine:
